@@ -22,8 +22,13 @@ The configuration file is used by the following commands:
 
 ## File Location and Format
 
-The configuration file is a YAML file named `.lego.yml` (or `.lego.yaml`) placed in the current working directory.
-lego will automatically find and use it when present.
+The configuration file is a YAML file.
+lego will automatically find and use it when present in one of the default locations, checked in this order:
+
+- `.lego.yml` in the current working directory
+- `.lego.yaml` in the current working directory
+- `/etc/lego/lego.yaml`
+- `/etc/lego/lego.yml`
 
 You can also pass a custom path with the `--config` flag.
 

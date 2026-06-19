@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/go-acme/lego/v5/certificate"
 	"github.com/go-acme/lego/v5/lego"
@@ -16,6 +17,13 @@ type FileNotFoundError struct{}
 
 func (f *FileNotFoundError) Error() string {
 	return "no configuration file found"
+}
+
+var defaultConfigurationFiles = []string{
+	".lego.yml",
+	".lego.yaml",
+	"/etc/lego/lego.yaml",
+	"/etc/lego/lego.yml",
 }
 
 // ReadConfiguration reads the configuration file and returns a Configuration struct.
@@ -42,11 +50,7 @@ func ReadConfiguration(filename string) (*Configuration, error) {
 
 // FindDefaultConfigurationFile returns the path of the default configuration file.
 func FindDefaultConfigurationFile() (string, error) {
-	extensions := []string{".yml", ".yaml"}
-
-	for _, ext := range extensions {
-		filename := ".lego" + ext
-
+	for _, filename := range defaultConfigurationFiles {
 		ok, err := exists(filename)
 		if err != nil {
 			return "", err
@@ -54,6 +58,10 @@ func FindDefaultConfigurationFile() (string, error) {
 
 		if !ok {
 			continue
+		}
+
+		if isAbs(filename) {
+			return filename, nil
 		}
 
 		dir, err := os.Getwd()
@@ -65,6 +73,10 @@ func FindDefaultConfigurationFile() (string, error) {
 	}
 
 	return "", &FileNotFoundError{}
+}
+
+func isAbs(path string) bool {
+	return filepath.IsAbs(path) || strings.HasPrefix(path, "/")
 }
 
 func exists(path string) (bool, error) {

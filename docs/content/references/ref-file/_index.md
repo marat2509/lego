@@ -11,10 +11,12 @@ This describes the configuration file format.
 
 <!--more-->
 
-lego looks for configuration files in the following paths from the current working directory:
+lego looks for configuration files in the following order:
 
-- `.lego.yml`
-- `.lego.yaml`
+- `.lego.yml` in the current working directory
+- `.lego.yaml` in the current working directory
+- `/etc/lego/lego.yaml`
+- `/etc/lego/lego.yml`
 
 The configuration file can be validated with the JSON Schema: [lego.jsonschema.json]({{% ref "/" %}}lego.jsonschema.json)
 
