@@ -2,7 +2,10 @@ package hook
 
 import (
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -234,4 +237,91 @@ func Test_Manager_errors(t *testing.T) {
 			test.requirePost(t, err)
 		})
 	}
+}
+
+func Test_Manager_runsPrependedHooksBeforeAppendedHooks(t *testing.T) {
+	t.Setenv("GO_WANT_HELPER_PROCESS", "1")
+
+	orderFile := filepath.Join(t.TempDir(), "order.txt")
+
+	manager := NewManager(
+		storage.NewCertificatesStorage(t.TempDir()),
+		WithPre(helperHookCommand(t, orderFile, "global-pre"), time.Second),
+		WithDeploy(helperHookCommand(t, orderFile, "global-deploy"), time.Second),
+		WithPost(helperHookCommand(t, orderFile, "global-post"), time.Second),
+		WithPrependedPre(helperHookCommand(t, orderFile, "local-pre"), time.Second),
+		WithPrependedDeploy(helperHookCommand(t, orderFile, "local-deploy"), time.Second),
+		WithPrependedPost(helperHookCommand(t, orderFile, "local-post"), time.Second),
+	)
+
+	request := certificate.ObtainRequest{
+		Domains: []string{"example.com"},
+		KeyType: certcrypto.EC256,
+	}
+
+	err := manager.PreForDomains(t.Context(), "example", request)
+	require.NoError(t, err)
+
+	resource := &certificate.Resource{
+		ID:      "example",
+		Domains: []string{"example.com"},
+		KeyType: certcrypto.EC256,
+	}
+
+	err = manager.Deploy(t.Context(), resource, &storage.SaveOptions{})
+	require.NoError(t, err)
+
+	err = manager.Post(t.Context())
+	require.NoError(t, err)
+
+	content, err := os.ReadFile(orderFile)
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{
+		"local-pre",
+		"global-pre",
+		"local-deploy",
+		"global-deploy",
+		"local-post",
+		"global-post",
+	}, strings.Fields(string(content)))
+}
+
+func helperHookCommand(t *testing.T, orderFile, label string) string {
+	t.Helper()
+
+	return os.Args[0] + " -test.run=Test_hookHelperProcess -- " + orderFile + " " + label
+}
+
+func Test_hookHelperProcess(t *testing.T) {
+	if os.Getenv("GO_WANT_HELPER_PROCESS") != "1" {
+		return
+	}
+
+	args := os.Args
+	for len(args) > 0 && args[0] != "--" {
+		args = args[1:]
+	}
+
+	if len(args) != 3 {
+		os.Exit(2)
+	}
+
+	file, err := os.OpenFile(args[1], os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		os.Exit(1)
+	}
+
+	_, err = file.WriteString(args[2] + "\n")
+	if err != nil {
+		_ = file.Close()
+		os.Exit(1)
+	}
+
+	err = file.Close()
+	if err != nil {
+		os.Exit(1)
+	}
+
+	os.Exit(0)
 }

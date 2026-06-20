@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
 	"time"
 
 	"github.com/go-acme/lego/v5/certcrypto"
@@ -24,9 +25,9 @@ type Manager struct {
 
 	metadata map[string]string
 
-	pre    *Action
-	deploy *Action
-	post   *Action
+	pre    []Action
+	deploy []Action
+	post   []Action
 }
 
 // NewManager creates a new hook Manager.
@@ -49,15 +50,15 @@ func (h *Manager) Clone() *Manager {
 	return &Manager{
 		certsStorage: h.certsStorage,
 		metadata:     maps.Clone(h.metadata),
-		pre:          h.pre,
-		deploy:       h.deploy,
-		post:         h.post,
+		pre:          slices.Clone(h.pre),
+		deploy:       slices.Clone(h.deploy),
+		post:         slices.Clone(h.post),
 	}
 }
 
 // PreForDomains runs the pre-hook if defined.
 func (h *Manager) PreForDomains(ctx context.Context, certID string, request certificate.ObtainRequest) error {
-	if h.pre == nil || h.pre.Cmd == "" {
+	if len(h.pre) == 0 {
 		return nil
 	}
 
@@ -71,7 +72,7 @@ func (h *Manager) PreForDomains(ctx context.Context, certID string, request cert
 
 // PreForCSR runs the pre-hook if defined.
 func (h *Manager) PreForCSR(ctx context.Context, certID string, request certificate.ObtainForCSRRequest) error {
-	if h.pre == nil || h.pre.Cmd == "" {
+	if len(h.pre) == 0 {
 		return nil
 	}
 
@@ -85,48 +86,40 @@ func (h *Manager) PreForCSR(ctx context.Context, certID string, request certific
 
 // Deploy runs the deploy-hook if defined.
 func (h *Manager) Deploy(ctx context.Context, certRes *certificate.Resource, options *storage.SaveOptions) error {
-	if h.deploy == nil || h.deploy.Cmd == "" {
+	if len(h.deploy) == 0 {
 		return nil
 	}
 
 	addCertificateMetadata(h.metadata, certRes.ID, certRes.Domains, certRes.KeyType)
 	addCertificatePathsMetadata(h.metadata, certRes, h.certsStorage, options)
 
-	err := Launch(ctx, h.deploy.Cmd, h.deploy.Timeout, h.metadata)
-	if err != nil {
-		log.Error("Deploy hook.", log.ErrorAttr(err))
-
-		return fmt.Errorf("deploy hook: %w", err)
-	}
-
-	return nil
+	return h.launch(ctx, "Deploy", "deploy", h.deploy)
 }
 
 // Post runs the post-hook if defined.
 // This must be called inside a defer statement to ensure the hook is always run.
 func (h *Manager) Post(ctx context.Context) error {
-	if h.post == nil || h.post.Cmd == "" {
+	if len(h.post) == 0 {
 		return nil
 	}
 
-	err := Launch(ctx, h.post.Cmd, h.post.Timeout, h.metadata)
-	if err != nil {
-		log.Error("Post hook.", log.ErrorAttr(err))
-
-		return fmt.Errorf("post hook: %w", err)
-	}
-
-	return nil
+	return h.launch(ctx, "Post", "post", h.post)
 }
 
 func (h *Manager) preLaunch(ctx context.Context, certID string, domains []string, keyType certcrypto.KeyType) error {
 	addCertificateMetadata(h.metadata, certID, domains, keyType)
 
-	err := Launch(ctx, h.pre.Cmd, h.pre.Timeout, h.metadata)
-	if err != nil {
-		log.Error("Pre hook.", log.ErrorAttr(err))
+	return h.launch(ctx, "Pre", "pre", h.pre)
+}
 
-		return fmt.Errorf("pre hook: %w", err)
+func (h *Manager) launch(ctx context.Context, logLabel, errLabel string, actions []Action) error {
+	for _, action := range actions {
+		err := Launch(ctx, action.Cmd, action.Timeout, h.metadata)
+		if err != nil {
+			log.Error(logLabel+" hook.", log.ErrorAttr(err))
+
+			return fmt.Errorf("%s hook: %w", errLabel, err)
+		}
 	}
 
 	return nil

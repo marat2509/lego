@@ -184,6 +184,23 @@ certificates:
       # Optional.
       # Default: RC2
       format: PBMAC1
+
+    # Certificate-specific hooks.
+    # These hooks use the same format as the global hooks section.
+    # If both certificate-specific and global hooks are defined for the same phase,
+    # the certificate-specific hook runs first.
+    #
+    # Optional.
+    hooks:
+      pre:
+        command: "./my-local-pre-hook.sh"
+        timeout: 3s
+      deploy:
+        command: "./my-local-deploy-hook.sh"
+        timeout: 3s
+      post:
+        command: "./my-local-post-hook.sh"
+        timeout: 3s
 ```
 
 ## Challenges
@@ -463,7 +480,9 @@ log:
 ## Hooks
 
 ```yml
-# Hooks configuration.
+# Global hooks configuration.
+# Certificate-specific hooks can also be configured under `certificates.<id>.hooks`.
+# When both are defined for the same phase, the certificate-specific hook runs first.
 #
 # Optional.
 hooks:

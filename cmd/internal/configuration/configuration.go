@@ -112,6 +112,8 @@ type Certificate struct {
 	Renew *RenewConfiguration `yaml:"renew,omitempty"`
 
 	PFX *PFX `yaml:"pfx,omitempty"`
+
+	Hooks *Hooks `yaml:"hooks,omitempty"`
 }
 
 type RenewConfiguration struct {

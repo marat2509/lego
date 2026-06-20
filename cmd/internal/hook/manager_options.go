@@ -14,42 +14,42 @@ func Noop(m *Manager) {}
 // WithPre sets the pre-hook.
 func WithPre(cmd string, timeout time.Duration) Option {
 	return func(m *Manager) {
-		if cmd == "" {
-			return
-		}
+		appendAction(&m.pre, cmd, timeout)
+	}
+}
 
-		m.pre = &Action{
-			Cmd:     cmd,
-			Timeout: timeout,
-		}
+// WithPrependedPre prepends the pre-hook.
+func WithPrependedPre(cmd string, timeout time.Duration) Option {
+	return func(m *Manager) {
+		prependAction(&m.pre, cmd, timeout)
 	}
 }
 
 // WithDeploy sets the deploy-hook.
 func WithDeploy(cmd string, timeout time.Duration) Option {
 	return func(m *Manager) {
-		if cmd == "" {
-			return
-		}
+		appendAction(&m.deploy, cmd, timeout)
+	}
+}
 
-		m.deploy = &Action{
-			Cmd:     cmd,
-			Timeout: timeout,
-		}
+// WithPrependedDeploy prepends the deploy-hook.
+func WithPrependedDeploy(cmd string, timeout time.Duration) Option {
+	return func(m *Manager) {
+		prependAction(&m.deploy, cmd, timeout)
 	}
 }
 
 // WithPost sets the post-hook.
 func WithPost(cmd string, timeout time.Duration) Option {
 	return func(m *Manager) {
-		if cmd == "" {
-			return
-		}
+		appendAction(&m.post, cmd, timeout)
+	}
+}
 
-		m.post = &Action{
-			Cmd:     cmd,
-			Timeout: timeout,
-		}
+// WithPrependedPost prepends the post-hook.
+func WithPrependedPost(cmd string, timeout time.Duration) Option {
+	return func(m *Manager) {
+		prependAction(&m.post, cmd, timeout)
 	}
 }
 
@@ -62,4 +62,26 @@ func WithAccountMetadata(account *storage.Account) Option {
 
 		addAccountMetadata(m.metadata, account)
 	}
+}
+
+func appendAction(actions *[]Action, cmd string, timeout time.Duration) {
+	if cmd == "" {
+		return
+	}
+
+	*actions = append(*actions, Action{
+		Cmd:     cmd,
+		Timeout: timeout,
+	})
+}
+
+func prependAction(actions *[]Action, cmd string, timeout time.Duration) {
+	if cmd == "" {
+		return
+	}
+
+	*actions = append([]Action{{
+		Cmd:     cmd,
+		Timeout: timeout,
+	}}, *actions...)
 }

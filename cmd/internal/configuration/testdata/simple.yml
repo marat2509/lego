@@ -9,3 +9,6 @@ certificates:
     domains:
       - example.com
       - '*.example.com'
+    hooks:
+      pre:
+        command: ./local-pre-hook.sh

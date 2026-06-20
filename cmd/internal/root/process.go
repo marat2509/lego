@@ -62,8 +62,7 @@ func process(ctx context.Context, cfg *configuration.Configuration) error {
 		)
 
 		for _, chlgNode := range accountNode.Children {
-			// Clone the hook manager for each certificate because:
-			// each certificate is different, so the metadata is different, except for the account information.
+			// Clone the hook manager for this challenge; processChallenges clones it per certificate.
 			hookManager := hm.Clone()
 
 			err := processChallenges(ctx, lazyClient, chlgNode, store, hookManager, networkStack)
@@ -104,9 +103,12 @@ func processChallenges(ctx context.Context, lazyClient lzSetUp, chlgNode *config
 	})
 
 	for _, cert := range chlgNode.Certificates {
+		certHookManager := hookManager.Clone()
+		withCertificateHooks(cert.Hooks)(certHookManager)
+
 		// Renew
 		if store.Certificate.ExistsFile(cert.ID, storage.ExtResource) {
-			err := renew(ctx, lazySetup, cert.ID, cert, store.Certificate, hookManager)
+			err := renew(ctx, lazySetup, cert.ID, cert, store.Certificate, certHookManager)
 			if err != nil {
 				return err
 			}
@@ -115,7 +117,7 @@ func processChallenges(ctx context.Context, lazyClient lzSetUp, chlgNode *config
 		}
 
 		// Run
-		err := obtain(ctx, lazySetup, cert.ID, cert, store.Certificate, hookManager)
+		err := obtain(ctx, lazySetup, cert.ID, cert, store.Certificate, certHookManager)
 		if err != nil {
 			return err
 		}
@@ -193,6 +195,18 @@ func withHooks(hooks *configuration.Hooks) hook.Option {
 		addHook(hooks.Pre, hook.WithPre)(m)
 		addHook(hooks.Deploy, hook.WithDeploy)(m)
 		addHook(hooks.Post, hook.WithPost)(m)
+	}
+}
+
+func withCertificateHooks(hooks *configuration.Hooks) hook.Option {
+	if hooks == nil {
+		return hook.Noop
+	}
+
+	return func(m *hook.Manager) {
+		addHook(hooks.Pre, hook.WithPrependedPre)(m)
+		addHook(hooks.Deploy, hook.WithPrependedDeploy)(m)
+		addHook(hooks.Post, hook.WithPrependedPost)(m)
 	}
 }
 

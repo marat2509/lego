@@ -209,13 +209,21 @@ func getDefaultCertificateKeyType(cfg *Configuration, acc string) certcrypto.Key
 }
 
 func applyDefaultHooks(cfg *Configuration) {
-	if cfg.Hooks == nil {
+	applyHooksDefaults(cfg.Hooks)
+
+	for _, cert := range cfg.Certificates {
+		applyHooksDefaults(cert.Hooks)
+	}
+}
+
+func applyHooksDefaults(hooks *Hooks) {
+	if hooks == nil {
 		return
 	}
 
-	applyDefaultHook(cfg.Hooks.Pre)
-	applyDefaultHook(cfg.Hooks.Deploy)
-	applyDefaultHook(cfg.Hooks.Post)
+	applyDefaultHook(hooks.Pre)
+	applyDefaultHook(hooks.Deploy)
+	applyDefaultHook(hooks.Post)
 }
 
 func applyDefaultHook(h *Hook) {

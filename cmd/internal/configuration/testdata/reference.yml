@@ -84,6 +84,16 @@ certificates:
     pfx:
       password: xxx
       format: SHA256
+    hooks:
+      pre:
+        command: "./my-local-pre-hook.sh"
+        timeout: 3s
+      deploy:
+        command: "./my-local-deploy-hook.sh"
+        timeout: 3s
+      post:
+        command: "./my-local-post-hook.sh"
+        timeout: 3s
 
 hooks:
   pre:

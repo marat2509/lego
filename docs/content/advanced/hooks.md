@@ -17,6 +17,9 @@ There are three hooks available:
 | [deploy-hook]({{% ref "advanced/hooks/#deploy-hook" %}}) | After the certificate is successfully created or renewed                             |
 | [post-hook]({{% ref "advanced/hooks/#post-hook" %}})     | After the operation completes, regardless of outcome                                 |
 
+With a configuration file, hooks can be defined globally at the top-level `hooks` section or for a specific certificate under `certificates.<id>.hooks`.
+When both a certificate-specific hook and a global hook are defined for the same phase, the certificate-specific hook runs first.
+
 Don't hesitate to share your hook scripts with [the community](https://github.com/go-acme/lego/discussions/categories/ideas).
 
 ## Pre-Hook

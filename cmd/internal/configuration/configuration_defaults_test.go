@@ -585,6 +585,27 @@ func Test_applyDefaultHooks(t *testing.T) {
 				},
 			},
 		},
+		{
+			desc: "certificate pre-hook without timeout",
+			cfg: &Configuration{
+				Certificates: map[string]*Certificate{
+					"example": {
+						Hooks: &Hooks{
+							Pre: &Hook{Cmd: "echo"},
+						},
+					},
+				},
+			},
+			expected: &Configuration{
+				Certificates: map[string]*Certificate{
+					"example": {
+						Hooks: &Hooks{
+							Pre: &Hook{Cmd: "echo", Timeout: 2 * time.Minute},
+						},
+					},
+				},
+			},
+		},
 	}
 
 	for _, test := range testCases {
